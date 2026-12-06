@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://lokivelli.dev/schemas/prisonbreaker.receipt.v1.json",
+  "title": "PrisonBreaker Receipt v1",
+  "description": "Frozen minimum PrisonBreaker receipt core aligned to the Roundabout M1 state vocabulary and per-environment append-only hash-chain model.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version","receipt_type","receipt_id","chain_id","sequence","timestamp",
+    "previous_hash","receipt_hash","seat","protocol_step","transport",
+    "execution_environment","adapter","credential_binding","actor_account",
+    "evidence_class","production_evidence","input_hash","result_hash",
+    "canonical_receipt","canonical_hash","artifact_ref","status","summary"
+  ],
+  "properties": {
+    "schema_version": {"const": "prisonbreaker.receipt.v1"},
+    "receipt_type": {"type":"string","enum":["CANONICAL_EXECUTION","EXECUTION_REFERENCE"]},
+    "receipt_id": {"type":"string","minLength":1},
+    "chain_id": {"type":"string","minLength":1},
+    "sequence": {"type":"integer","minimum":0},
+    "timestamp": {"type":"string","format":"date-time"},
+    "previous_hash": {"type":"string","pattern":"^[0-9a-f]{64}$"},
+    "receipt_hash": {"type":"string","pattern":"^[0-9a-f]{64}$"},
+    "seat": {"type":"string","minLength":1},
+    "protocol_step": {"type":"string","enum":["HELLO","CLAIM_SEAT","GET_BRIEF","ASK","ANSWER","SUBMIT_ARTIFACT","SUBMIT_RECEIPT","RELEASE_SEAT"]},
+    "transport": {"type":"string","enum":["document","artifact","browser","composio","mcp","webhook","api"]},
+    "execution_environment": {"type":"string","minLength":1},
+    "adapter": {"type":"string","minLength":1},
+    "credential_binding": {"type":"string","description":"Non-secret identifier for the credential/session binding. Never credential material itself."},
+    "actor_account": {"type":"string","description":"Non-secret account/actor identifier used for provenance."},
+    "evidence_class": {"type":"string","enum":["MANUAL_SHUTTLE","LIVE_ROUTE","TEST","FAULT_LAB"]},
+    "production_evidence": {"type":"boolean"},
+    "input_hash": {"type":"string","pattern":"^(|[0-9a-f]{64})$"},
+    "result_hash": {"type":"string","pattern":"^(|[0-9a-f]{64})$"},
+    "canonical_receipt": {"type":["string","null"],"minLength":1},
+    "canonical_hash": {"oneOf":[{"type":"null"},{"type":"string","pattern":"^[0-9a-f]{64}$"}]},
+    "artifact_ref": {"type":"string"},
+    "status": {"type":"string","enum":["REQUESTED","FAILED_PREFLIGHT","DISPATCHED","SUCCESS_VERIFIED","FAILED_CONFIRMED","UNKNOWN","HOLD_OPERATOR"]},
+    "summary": {"type":"string"}
+  },
+  "allOf": [
+    {
+      "if":{"properties":{"receipt_type":{"const":"EXECUTION_REFERENCE"}}},
+      "then":{"properties":{
+        "canonical_receipt":{"type":"string","minLength":1},
+        "canonical_hash":{"type":"string","pattern":"^[0-9a-f]{64}$"}
+      }}
+    },
+    {
+      "if":{"properties":{"production_evidence":{"const":true}}},
+      "then":{"properties":{"evidence_class":{"const":"LIVE_ROUTE"},"status":{"const":"SUCCESS_VERIFIED"}}}
+    },
+    {
+      "if":{"properties":{"evidence_class":{"enum":["MANUAL_SHUTTLE","TEST","FAULT_LAB"]}}},
+      "then":{"properties":{"production_evidence":{"const":false}}}
+    }
+  ]
+}
